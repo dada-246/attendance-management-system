@@ -1,0 +1,359 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Management System</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #1e3a8a;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        nav {
+            background: #1e40af;
+            padding: 12px;
+            text-align: center;
+        }
+
+        nav button {
+            background: transparent;
+            color: white;
+            border: none;
+            padding: 12px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        nav button:hover {
+            background: #2563eb;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 25px auto;
+            padding: 15px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .card, .section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px #0001;
+        }
+
+        .card h2 {
+            color: #2563eb;
+            font-size: 30px;
+        }
+
+        input, select {
+            padding: 10px;
+            margin: 6px 0;
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+        }
+
+        .action {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border-bottom: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #eff6ff;
+        }
+
+        .page {
+            display: none;
+        }
+
+        #dashboard {
+            display: block;
+        }
+
+        @media(max-width: 600px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+            nav button {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Attendance Management System</h1>
+    <p>Student Attendance Monitoring</p>
+</header>
+
+<nav>
+    <button onclick="showPage('dashboard')">Dashboard</button>
+    <button onclick="showPage('students')">Students</button>
+    <button onclick="showPage('attendance')">Attendance</button>
+    <button onclick="showPage('records')">Records</button>
+</nav>
+
+<main>
+
+<section id="dashboard" class="page">
+    <h2>Dashboard</h2>
+    <div class="cards">
+        <div class="card">
+            <h3>Total Students</h3>
+            <h2 id="total">0</h2>
+        </div>
+        <div class="card">
+            <h3>Present Today</h3>
+            <h2 id="present">0</h2>
+        </div>
+        <div class="card">
+            <h3>Absent Today</h3>
+            <h2 id="absent">0</h2>
+        </div>
+    </div>
+</section>
+
+<section id="students" class="page">
+    <div class="section">
+        <h2>Student Registration</h2>
+        <input id="studentNo" placeholder="Student Number">
+        <input id="studentName" placeholder="Full Name">
+        <input id="course" placeholder="Course / Section">
+        <button class="action" onclick="addStudent()">Add Student</button>
+    </div>
+
+    <div class="section">
+        <h2>Student List</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Student No.</th>
+                    <th>Name</th>
+                    <th>Course / Section</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="studentList"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="attendance" class="page">
+    <div class="section">
+        <h2>Record Attendance</h2>
+        <select id="studentSelect">
+            <option value="">Select Student</option>
+        </select>
+
+        <select id="status">
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+            <option value="Late">Late</option>
+        </select>
+
+        <button class="action" onclick="recordAttendance()">
+            Save Attendance
+        </button>
+    </div>
+</section>
+
+<section id="records" class="page">
+    <div class="section">
+        <h2>Attendance Records</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Student</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="recordList"></tbody>
+        </table>
+    </div>
+</section>
+
+</main>
+
+<script>
+    // THREE DATA TABLES ONLY
+    let students = JSON.parse(localStorage.getItem("students")) || [];
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+    let attendance = JSON.parse(localStorage.getItem("attendance")) || [];
+
+    function saveData() {
+        localStorage.setItem("students", JSON.stringify(students));
+        localStorage.setItem("users", JSON.stringify(users));
+        localStorage.setItem("attendance", JSON.stringify(attendance));
+    }
+
+    function showPage(page) {
+        document.querySelectorAll(".page").forEach(p => {
+            p.style.display = "none";
+        });
+
+        document.getElementById(page).style.display = "block";
+        updateDisplay();
+    }
+
+    function addStudent() {
+        let no = document.getElementById("studentNo").value.trim();
+        let name = document.getElementById("studentName").value.trim();
+        let course = document.getElementById("course").value.trim();
+
+        if (!no || !name || !course) {
+            alert("Please complete all fields!");
+            return;
+        }
+
+        if (students.some(s => s.no === no)) {
+            alert("Student number already exists!");
+            return;
+        }
+
+        students.push({ no, name, course });
+        saveData();
+
+        document.getElementById("studentNo").value = "";
+        document.getElementById("studentName").value = "";
+        document.getElementById("course").value = "";
+
+        updateDisplay();
+        alert("Student added successfully!");
+    }
+
+    function deleteStudent(no) {
+        if (!confirm("Delete this student?")) return;
+
+        students = students.filter(s => s.no !== no);
+        attendance = attendance.filter(a => a.no !== no);
+
+        saveData();
+        updateDisplay();
+    }
+
+    function recordAttendance() {
+        let no = document.getElementById("studentSelect").value;
+        let status = document.getElementById("status").value;
+
+        if (!no) {
+            alert("Please select a student!");
+            return;
+        }
+
+        let date = new Date().toLocaleDateString("en-CA");
+
+        let existing = attendance.find(a =>
+            a.no === no && a.date === date
+        );
+
+        if (existing) {
+            existing.status = status;
+        } else {
+            attendance.push({ no, date, status });
+        }
+
+        saveData();
+        updateDisplay();
+        alert("Attendance saved!");
+    }
+
+    function updateDisplay() {
+        document.getElementById("total").textContent = students.length;
+
+        let today = new Date().toLocaleDateString("en-CA");
+        let todayRecords = attendance.filter(a => a.date === today);
+
+        document.getElementById("present").textContent =
+            todayRecords.filter(a => a.status === "Present").length;
+
+        document.getElementById("absent").textContent =
+            todayRecords.filter(a => a.status === "Absent").length;
+
+        document.getElementById("studentList").innerHTML =
+            students.map(s => `
+                <tr>
+                    <td>${escapeHTML(s.no)}</td>
+                    <td>${escapeHTML(s.name)}</td>
+                    <td>${escapeHTML(s.course)}</td>
+                    <td><button onclick="deleteStudent('${encodeURIComponent(s.no)}')">Delete</button></td>
+                </tr>
+            `).join("");
+
+        document.getElementById("studentSelect").innerHTML =
+            '<option value="">Select Student</option>' +
+            students.map(s => `
+                <option value="${escapeHTML(s.no)}">
+                    ${escapeHTML(s.name)}
+                </option>
+            `).join("");
+
+        document.getElementById("recordList").innerHTML =
+            attendance.map(a => {
+                let student = students.find(s => s.no === a.no);
+                return `
+                    <tr>
+                        <td>${escapeHTML(a.date)}</td>
+                        <td>${escapeHTML(student ? student.name : "Unknown")}</td>
+                        <td>${escapeHTML(a.status)}</td>
+                    </tr>
+                `;
+            }).join("");
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, c => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c]));
+    }
+
+    // Initialize the system
+    updateDisplay();
+</script>
+
+</body>
+</html>
